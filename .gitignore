@@ -1,0 +1,14 @@
+/build/
+__pycache__/
+*.exe
+*.dll
+*.lib
+*.exp
+*.obj
+*.pdb
+*.addon32
+*.log
+*.dmp
+*.vbf
+*.phyre
+*.webm
