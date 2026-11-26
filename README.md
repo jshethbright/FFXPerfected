@@ -2,7 +2,7 @@
 
 A setup guide for **Final Fantasy X HD Remaster on Windows Steam** with Japanese voices, English text, high-resolution textures, PS2-style faces, high frame rates, and optional HDR.
 
-Start with [the Windows Steam release](https://store.steampowered.com/app/359870/FINAL_FANTASY_XX2_HD_Remaster/). The setup was developed on Steam BuildID **25501027**. The full texture and movie setup used about **141 GiB** on disk with NTFS texture compression disabled. Allow extra room for the downloaded archives during installation.
+Start with [the Windows Steam release](https://store.steampowered.com/app/359870/FINAL_FANTASY_XX2_HD_Remaster/). The full texture and movie setup used about **141 GiB** on disk with NTFS texture compression disabled. Allow extra room for the downloaded archives during installation.
 
 ## Downloads
 
