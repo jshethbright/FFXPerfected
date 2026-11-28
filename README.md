@@ -15,8 +15,9 @@ Start with [the Windows Steam release](https://store.steampowered.com/app/359870
 | HD character icons and PlayStation prompts | [HD Character Icons Catachrism](https://www.nexusmods.com/finalfantasyxx2hdremaster/mods/60?tab=files&show_file=922) and [Gamepad Icons for External File Loader](https://www.nexusmods.com/finalfantasyxx2hdremaster/mods/278?tab=files&show_file=1248) |
 | Japanese voices and English text | [Japanese-audio patcher](tools/japanese_audio.py), using the Japanese audio already included in the Steam release |
 | High FPS, menu timing fixes, and turbo | [Our FFX-60fps fork](https://github.com/jshethbright/FFX-60fps) |
-| Texture read-ahead, black startup, and battle sound guard | [FFXOptimizations](https://github.com/jshethbright/FFXOptimizations) |
+| Texture read-ahead, shader reuse, black startup, and battle sound guard | [FFXOptimizations](https://github.com/jshethbright/FFXOptimizations) |
 | Dialogue timing and procedural lip sync | [FFXLipSync](https://github.com/jshethbright/FFXLipSync) |
+| Smoother frame pacing | [DXVK](https://github.com/doitsujin/dxvk/releases), 32-bit files from the release archive |
 | Optional HDR | [ReShade with full add-on support](https://reshade.me/) and the [Final Fantasy X RenoDX add-on](https://github.com/clshortfuse/renodx/releases/download/nightly-20261126/renodx-ffx.addon32) |
 
 ## 1. Prepare the game
@@ -65,14 +66,35 @@ The script checks the original executable's hash, creates `FFX.exe.english-backu
 These repos provide source builds. Install [Visual Studio C++ Build Tools](https://visualstudio.microsoft.com/downloads/#build-tools-for-visual-studio) with the **Desktop development with C++** workload, x86 tools, and Windows SDK.
 
 1. **FFX-60fps fork**. Clone the fork and build `loader.vcxproj` and `fps60.vcxproj` as **Release / Win32** from a Visual Studio Developer shell. With VS 2022, use `/p:PlatformToolset=v143` for both projects. Copy `artifacts/loader/Release/dbghelp.dll`, `artifacts/Release/fps60_ffx.dll`, and `ship/fps60.ini` beside `FFX.exe`. Use the fork's build and configuration instructions for details.
-2. **FFXOptimizations**. Run `build.cmd` and copy `build/FFXTexturePrefetch.dll` and `build/FFXRuntimeFixes.dll` into `modules`. The latter supplies the black startup background and battle sound guard.
+2. **FFXOptimizations**. Run `build.cmd` and copy `build/FFXTexturePrefetch.dll`, `build/FFXShaderReuse.dll`, and `build/FFXRuntimeFixes.dll` into `modules`. FFXShaderReuse skips the duplicate shader compiles that FFX issues as models load. FFXRuntimeFixes supplies the black startup background and battle sound guard.
 3. **FFXLipSync**. Run `build.cmd` and copy `build/FFXProceduralMouth.dll`, `build/FFXVoiceTiming.dll`, and optionally `build/FFXFMODMixer.dll` into `modules`. If you hear audio dropouts, move the mixer DLL out of `modules` to restore the original FMOD buffer size.
 
-Set `logging=0` under `[fps60]` in `fps60.ini` for quiet play. Add `[Diagnostics]` with `Logging=0` to `modules/config/FFXTexturePrefetch.ini` and `modules/config/FFXLipSync.ini` to quiet those modules. The GPU texture trace add-on is for profiling sessions.
+Set `logging=0` under `[fps60]` in `fps60.ini` for quiet play. Add `[Diagnostics]` with `Logging=0` to `modules/config/FFXTexturePrefetch.ini`, `modules/config/FFXShaderReuse.ini`, and `modules/config/FFXLipSync.ini` to quiet those modules. The GPU texture trace add-on is for profiling sessions.
 
 ## 5. Set up HDR and the controller
 
 For **HDR**, enable HDR in Windows, then install the full add-on build of ReShade for `FFX.exe` using **DirectX 10/11/12**. Put `renodx-ffx.addon32` beside `FFX.exe`. Open the ReShade overlay to set RenoDX peak brightness and game paper white for your display. ReShade serves as the RenoDX host here. Skip the shader preset packs. The SDR paper-white FMV mode tested locally is a custom RenoDX option and may be absent in the upstream build.
+
+**DXVK** removes the hitches on character swaps and model loads at high frame rates. AMD's D3D11 driver stalls when FFX repeatedly rewrites its large vertex buffer, and DXVK handles those rewrites without waiting. It also compiles shaders in the background on GPUs that support graphics pipeline libraries. To keep RenoDX working, ReShade stays on D3D11 and loads DXVK beneath it as a proxy library.
+
+1. Rename ReShade's `d3d11.dll` in the game folder to `dxgi.dll`. If you installed ReShade as `dxgi.dll`, keep that name.
+2. From the DXVK archive's `x32` folder, copy `d3d11.dll` beside `FFX.exe`, and copy `dxgi.dll` there as `dxgi_dxvk.dll`.
+3. Append the following to `ReShade.ini`.
+
+   ```ini
+   [PROXY]
+   EnableProxyLibrary=1
+   ProxyLibrary=dxgi_dxvk.dll
+   ```
+
+4. Create `dxvk.conf` beside `FFX.exe`.
+
+   ```
+   dxgi.deferSurfaceCreation = True
+   d3d9.deferSurfaceCreation = True
+   ```
+
+`FFX_d3d11.log` should list your GPU and `Graphics pipeline libraries supported`. `ReShade.log` should show RenoDX hooking a device with `api: d3d11`. The first sessions may stutter briefly as DXVK fills its shader cache. Tested with DXVK 3.2 and ReShade 6.8.0. To undo, delete `d3d11.dll`, `dxgi_dxvk.dll`, and `dxvk.conf`, rename `dxgi.dll` back to `d3d11.dll`, and remove the `[PROXY]` section.
 
 For a **DualSense or DualSense Edge**, enable Steam Input for the game and start with the controller's **Default** hardware profile. In Steam's controller layout, bind a rear paddle to a regular keyboard **F9** command. Set the following under the existing `[rows]` section of `fps60.ini`.
 
